@@ -108,7 +108,7 @@ J'ai ensuite supprimé la pile, ce qui a supprimé ses 10 ressources.
 - Donner au serveur un **rôle IAM** avec seulement les droits nécessaires sur le bucket
 - Accéder au serveur avec **Session Manager** plutôt que SSH
 - Ajouter **HTTPS** (port 443) avec un certificat
-- Déployer le modèle avec un **pipeline CI/CD** (GitLab CI) plutôt qu'à la main
+- Déployer le modèle avec un **pipeline CI/CD** (GitHub Actions) plutôt qu'à la main
 
 ---
 *Projet réalisé dans le cadre du programme AWS re/Start. L'énoncé appartient à AWS ; ce dépôt contient ma propre version du modèle et mes résultats.*
