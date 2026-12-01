@@ -17,17 +17,7 @@ Mes commandes sont dans [`troubleshooting-commands.sh`](troubleshooting-commands
 
 ## Comment l'échec se produit
 
-```mermaid
-sequenceDiagram
-    participant CFN as CloudFormation
-    participant EC2 as Serveur web
-    participant WC as WaitCondition
-    CFN->>EC2: Lancer l'instance
-    CFN->>WC: Attendre 1 signal (60 s)
-    EC2--xWC: Aucun signal envoyé
-    WC-->>CFN: Délai dépassé (0 sur 1)
-    Note over CFN: CREATE_FAILED<br/>puis annulation
-```
+![Schéma de l'échec](diagram.fr.png)
 
 Une `WaitCondition` met la pile en pause jusqu'à ce que le serveur confirme, à la fin de son script de démarrage, que son installation a réussi. Si le signal n'arrive jamais, toute la pile échoue, **même si le serveur lui-même a été créé correctement**.
 

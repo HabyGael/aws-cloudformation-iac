@@ -16,18 +16,7 @@ Pour finir, j'ai supprimé la pile, ce qui supprime automatiquement toutes les r
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Internet((Internet)) --> IGW["Passerelle<br/>Internet"]
-    IGW --> RT
-    subgraph VPC["VPC 10.0.0.0/16"]
-        RT["Table de routage<br/>0.0.0.0/0 → passerelle"] --> EC2
-        subgraph Public["Sous-réseau public 10.0.0.0/24"]
-            EC2["App Server<br/>t3.micro<br/>HTTP 80 seulement"]
-        end
-    end
-    S3[("Bucket S3<br/>chiffré<br/>aucun accès public")]
-```
+![Schéma d'architecture](diagram.fr.png)
 
 ## Services utilisés
 

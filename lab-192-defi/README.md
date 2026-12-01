@@ -22,16 +22,7 @@ A template ([`vpc-private-server.yaml`](vpc-private-server.yaml)) with the 6 res
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Internet((Internet)) --- IGW["Internet gateway<br/>Attached"]
-    IGW --- VPC
-    subgraph VPC["VPC 10.0.0.0/16"]
-        subgraph Private["Private subnet 10.0.1.0/24"]
-            EC2["t3.micro server<br/>private IP 10.0.1.32<br/>no public IP<br/>SSH 22 allowed"]
-        end
-    end
-```
+![Architecture diagram](diagram.png)
 
 ## Results
 The stack `lab192-haby` was created successfully in us-west-2 with a template that passed `cfn-lint`:

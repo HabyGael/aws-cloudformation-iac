@@ -16,18 +16,7 @@ Finally, I deleted the stack, which automatically deletes every resource it crea
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Internet((Internet)) --> IGW["Internet<br/>gateway"]
-    IGW --> RT
-    subgraph VPC["VPC 10.0.0.0/16"]
-        RT["Route table<br/>0.0.0.0/0 → gateway"] --> EC2
-        subgraph Public["Public subnet 10.0.0.0/24"]
-            EC2["App Server<br/>t3.micro<br/>HTTP 80 only"]
-        end
-    end
-    S3[("S3 bucket<br/>encrypted<br/>no public access")]
-```
+![Architecture diagram](diagram.png)
 
 ## Services used
 

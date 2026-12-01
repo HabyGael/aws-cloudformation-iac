@@ -22,16 +22,7 @@ Un modèle ([`vpc-private-server.yaml`](vpc-private-server.yaml)) avec les 6 res
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Internet((Internet)) --- IGW["Passerelle Internet<br/>Attached"]
-    IGW --- VPC
-    subgraph VPC["VPC 10.0.0.0/16"]
-        subgraph Private["Sous-réseau privé 10.0.1.0/24"]
-            EC2["Serveur t3.micro<br/>IP privée 10.0.1.32<br/>aucune IP publique<br/>SSH 22 permis"]
-        end
-    end
-```
+![Schéma d'architecture](diagram.fr.png)
 
 ## Résultats
 La pile `lab192-haby` a été créée avec succès dans us-west-2, avec un modèle validé par `cfn-lint` :

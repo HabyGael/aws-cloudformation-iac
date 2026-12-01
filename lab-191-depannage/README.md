@@ -17,17 +17,7 @@ My commands are in [`troubleshooting-commands.sh`](troubleshooting-commands.sh).
 
 ## How the failure works
 
-```mermaid
-sequenceDiagram
-    participant CFN as CloudFormation
-    participant EC2 as Web Server
-    participant WC as WaitCondition
-    CFN->>EC2: Launch the instance
-    CFN->>WC: Wait for 1 signal (60 s)
-    EC2--xWC: No signal sent
-    WC-->>CFN: Timeout (0 of 1 signal)
-    Note over CFN: CREATE_FAILED<br/>then rollback
-```
+![Failure sequence diagram](diagram.png)
 
 A `WaitCondition` pauses the stack until the server confirms, at the end of its startup script, that its installation succeeded. If the script fails, the signal never arrives and the whole stack fails, **even though the server itself was created correctly**.
 
