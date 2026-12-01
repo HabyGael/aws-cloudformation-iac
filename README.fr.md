@@ -10,7 +10,7 @@ Ce dépôt regroupe mes projets d'**Infrastructure as Code** réalisés pendant 
 |---|---|---|
 | [Lab 190 – Automatisation avec CloudFormation](lab-190-automatisation/README.fr.md) | Créer une pile, la faire évoluer par mises à jour (bucket S3, puis serveur EC2) et la supprimer | ✅ Terminé |
 | [Lab 191 – Dépannage de CloudFormation](lab-191-depannage/README.fr.md) | Diagnostiquer un déploiement en échec en CLI, filtrer les événements avec JMESPath, désactiver l'annulation pour enquêter | ✅ Terminé |
-| Lab 192 – Défi CloudFormation | Concevoir seule un VPC complet avec sous-réseau privé et serveur | 🔜 À venir |
+| [Lab 192 – Défi CloudFormation](lab-192-defi/README.fr.md) | Écrire seule un modèle pour un VPC avec un serveur privé injoignable depuis Internet | ✅ Terminé |
 
 ## Compétences
 - **AWS CloudFormation** : paramètres, références (`!Ref`), sorties, mises à jour de pile

@@ -20,13 +20,13 @@ Mes commandes sont dans [`troubleshooting-commands.sh`](troubleshooting-commands
 ```mermaid
 sequenceDiagram
     participant CFN as CloudFormation
-    participant EC2 as Serveur web (EC2)
+    participant EC2 as Serveur web
     participant WC as WaitCondition
-    CFN->>EC2: Créer l'instance + lancer le script de démarrage
-    CFN->>WC: Attendre 1 signal de succès (délai : 60 s)
-    EC2--xWC: Aucun signal de succès envoyé
-    WC-->>CFN: Délai dépassé : « Received 0 conditions when expecting 1 »
-    CFN->>CFN: CREATE_FAILED → annulation automatique
+    CFN->>EC2: Lancer l'instance
+    CFN->>WC: Attendre 1 signal (60 s)
+    EC2--xWC: Aucun signal envoyé
+    WC-->>CFN: Délai dépassé (0 sur 1)
+    Note over CFN: CREATE_FAILED<br/>puis annulation
 ```
 
 Une `WaitCondition` met la pile en pause jusqu'à ce que le serveur confirme, à la fin de son script de démarrage, que son installation a réussi. Si le signal n'arrive jamais, toute la pile échoue, **même si le serveur lui-même a été créé correctement**.
@@ -67,6 +67,7 @@ Cette fois, la `WaitCondition` échoue, mais **l'instance reste en `CREATE_COMPL
 La pile est en `CREATE_FAILED` et le serveur web est `running`, avec une adresse IP publique à laquelle je peux me connecter pour lire ses journaux (`/var/log/cloud-init-output.log`) :
 
 ![describe-stacks](captures/08-describe-stacks.png)
+
 
 ## Difficultés rencontrées et solutions
 

@@ -1,0 +1,100 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Lab 192 - CloudFormation challenge (Haby Gaye's version).
+  A VPC with an attached internet gateway, a private subnet, a security group
+  and a t3.micro server that is NOT reachable from the internet.
+
+# ── PARAMETERS ──────────────────────────────────────────────────────────────
+Parameters:
+  FirstName:
+    Type: String
+    Description: Your first name, lowercase, no accents or spaces (used in the Name tags)
+    AllowedPattern: "^[a-z0-9-]+$"
+
+  # The lab blocked reading SSM parameters, so the AMI ID is pasted at stack
+  # creation (EC2 > Launch instance > Amazon Linux > 64-bit (x86) AMI ID).
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Description: Amazon Linux 64-bit (x86) AMI ID for the region
+
+# ── RESOURCES ───────────────────────────────────────────────────────────────
+Resources:
+
+  # 1. The VPC: the private network and its address range
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub "brulerie-${FirstName}-vpc"
+
+  # 2. The internet gateway: the door between the VPC and the internet
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub "brulerie-${FirstName}-igw"
+
+  # 3. The attachment: without it, the gateway exists but stays "Detached"
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  # 4. The PRIVATE subnet: instances do not get a public IP address
+  PrivateSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.1.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub "brulerie-${FirstName}-private"
+
+  # 5. The security group: SSH (port 22) from anywhere, as required by the challenge.
+  #    VpcId puts the group in OUR VPC, not in the default VPC.
+  SshSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: SSH from anywhere
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub "brulerie-${FirstName}-ssh-sg"
+
+  # 6. The server: a t3.micro IN the private subnet, protected by the group.
+  #    The two !Ref below make CloudFormation create the subnet and the group first.
+  PrivateServer:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t3.micro
+      ImageId: !Ref AmiId
+      SubnetId: !Ref PrivateSubnet
+      SecurityGroupIds:
+        - !Ref SshSecurityGroup
+      Tags:
+        - Key: Name
+          Value: !Sub "brulerie-${FirstName}-private-server"
+
+# ── OUTPUTS ─────────────────────────────────────────────────────────────────
+Outputs:
+  VpcId:
+    Description: ID of the VPC
+    Value: !Ref Vpc
+  ServerId:
+    Description: ID of the private server
+    Value: !Ref PrivateServer
+  ServerPrivateIp:
+    Description: Private IP address of the server (it has no public IP)
+    Value: !GetAtt PrivateServer.PrivateIp

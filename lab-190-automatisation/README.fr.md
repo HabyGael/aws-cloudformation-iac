@@ -17,16 +17,16 @@ Pour finir, j'ai supprimé la pile, ce qui supprime automatiquement toutes les r
 ## Architecture
 
 ```mermaid
-flowchart TB
-    Internet((Internet)) --> IGW[Passerelle Internet]
+flowchart LR
+    Internet((Internet)) --> IGW["Passerelle<br/>Internet"]
+    IGW --> RT
     subgraph VPC["VPC 10.0.0.0/16"]
-        IGW --> RT[Table de routage<br/>0.0.0.0/0 → passerelle]
+        RT["Table de routage<br/>0.0.0.0/0 → passerelle"] --> EC2
         subgraph Public["Sous-réseau public 10.0.0.0/24"]
-            EC2["App Server<br/>t3.micro<br/>groupe de sécurité : HTTP 80"]
+            EC2["App Server<br/>t3.micro<br/>HTTP 80 seulement"]
         end
-        RT --> Public
     end
-    S3[(Bucket S3<br/>chiffré, accès public bloqué)]
+    S3[("Bucket S3<br/>chiffré<br/>aucun accès public")]
 ```
 
 ## Services utilisés
@@ -102,6 +102,7 @@ Pendant le lab, j'ai déployé la pile dans la région us-west-2 (Oregon).
 ![Paramètres de la pile](captures/05-parametres-pile.png)
 
 J'ai ensuite supprimé la pile, ce qui a supprimé ses 10 ressources.
+
 
 ## Ce que je ferais différemment en production
 - Placer le serveur dans un **sous-réseau privé**, derrière un équilibreur de charge

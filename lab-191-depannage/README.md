@@ -20,13 +20,13 @@ My commands are in [`troubleshooting-commands.sh`](troubleshooting-commands.sh).
 ```mermaid
 sequenceDiagram
     participant CFN as CloudFormation
-    participant EC2 as Web Server (EC2)
+    participant EC2 as Web Server
     participant WC as WaitCondition
-    CFN->>EC2: Create the instance + run the user data script
-    CFN->>WC: Wait for 1 success signal (timeout: 60 s)
-    EC2--xWC: No success signal sent
-    WC-->>CFN: Timeout: "Received 0 conditions when expecting 1"
-    CFN->>CFN: CREATE_FAILED → automatic rollback
+    CFN->>EC2: Launch the instance
+    CFN->>WC: Wait for 1 signal (60 s)
+    EC2--xWC: No signal sent
+    WC-->>CFN: Timeout (0 of 1 signal)
+    Note over CFN: CREATE_FAILED<br/>then rollback
 ```
 
 A `WaitCondition` pauses the stack until the server confirms, at the end of its startup script, that its installation succeeded. If the script fails, the signal never arrives and the whole stack fails, **even though the server itself was created correctly**.

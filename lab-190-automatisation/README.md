@@ -17,16 +17,16 @@ Finally, I deleted the stack, which automatically deletes every resource it crea
 ## Architecture
 
 ```mermaid
-flowchart TB
-    Internet((Internet)) --> IGW[Internet gateway]
+flowchart LR
+    Internet((Internet)) --> IGW["Internet<br/>gateway"]
+    IGW --> RT
     subgraph VPC["VPC 10.0.0.0/16"]
-        IGW --> RT[Route table<br/>0.0.0.0/0 → gateway]
+        RT["Route table<br/>0.0.0.0/0 → gateway"] --> EC2
         subgraph Public["Public subnet 10.0.0.0/24"]
-            EC2["App Server<br/>t3.micro<br/>security group: HTTP 80"]
+            EC2["App Server<br/>t3.micro<br/>HTTP 80 only"]
         end
-        RT --> Public
     end
-    S3[(S3 bucket<br/>encrypted, public access blocked)]
+    S3[("S3 bucket<br/>encrypted<br/>no public access")]
 ```
 
 ## Services used
@@ -87,6 +87,8 @@ aws cloudformation describe-stacks --stack-name lab190 \
 aws cloudformation delete-stack --stack-name lab190
 ```
 
+> The bucket must be empty for the deletion to succeed.
+
 ## Results
 
 During the lab, I deployed the stack in the us-west-2 (Oregon) region.
@@ -101,7 +103,6 @@ During the lab, I deployed the stack in the us-west-2 (Oregon) region.
 
 I then deleted the stack, which removed its 10 resources.
 
-> Account ID and console URL are masked in the screenshots.
 
 ## What I would do differently in production
 - Place the server in a **private subnet**, behind a load balancer

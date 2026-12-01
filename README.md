@@ -10,7 +10,7 @@ This repository gathers my **Infrastructure as Code** projects completed during 
 |---|---|---|
 | [Lab 190 – Automation with CloudFormation](lab-190-automatisation/) | Create a stack, evolve it through updates (S3 bucket, then EC2 server) and delete it | ✅ Done |
 | [Lab 191 – Troubleshooting CloudFormation](lab-191-depannage/) | Diagnose a failed deployment from the CLI, filter events with JMESPath, disable rollback to investigate | ✅ Done |
-| Lab 192 – CloudFormation challenge | Design on my own a complete VPC with a private subnet and a server | 🔜 Coming soon |
+| [Lab 192 – CloudFormation challenge](lab-192-defi/) | Write on my own a template for a VPC with a private server unreachable from the internet | ✅ Done |
 
 ## Skills
 - **AWS CloudFormation**: parameters, references (`!Ref`), outputs, stack updates
