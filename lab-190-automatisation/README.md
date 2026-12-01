@@ -1,114 +1,115 @@
-# Lab 190 – Automatiser une infrastructure avec CloudFormation
+# Lab 190 – Automating Infrastructure with CloudFormation
 
-## Le problème
-Créer une infrastructure à la main dans la console est lent, et on oublie facilement une étape. Avec l'Infrastructure as Code, toute l'infrastructure est décrite dans un fichier : on la crée, on la modifie et on la supprime en une commande, toujours de la même façon.
+🇫🇷 [Version française](README.fr.md)
 
-## Ce que j'ai construit
-Un modèle CloudFormation ([`infrastructure.yaml`](infrastructure.yaml)) que j'ai fait évoluer en trois étapes, comme on ferait dans un vrai projet :
+## The problem
+Building infrastructure by hand in the console is slow, and it is easy to miss a step. With Infrastructure as Code, the whole infrastructure is described in a file: you create it, change it and delete it with a single command, the same way every time.
 
-1. **Le réseau** : VPC, passerelle Internet, sous-réseau public, table de routage et groupe de sécurité
-2. **Le stockage** : ajout d'un bucket S3 par une **mise à jour** de la pile, sans recréer le réseau
-3. **Le calcul** : ajout d'un serveur EC2 relié au réseau et au groupe de sécurité avec `!Ref`
+## What I built
+A CloudFormation template ([`infrastructure.yaml`](infrastructure.yaml)) that I evolved in three steps, as you would in a real project:
 
-Pour finir, j'ai supprimé la pile, ce qui supprime automatiquement toutes les ressources qu'elle a créées.
+1. **Networking**: VPC, internet gateway, public subnet, route table and security group
+2. **Storage**: added an S3 bucket through a stack **update**, without recreating the network
+3. **Compute**: added an EC2 server linked to the network and the security group with `!Ref`
+
+Finally, I deleted the stack, which automatically deletes every resource it created.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    Internet((Internet)) --> IGW[Passerelle Internet]
+    Internet((Internet)) --> IGW[Internet gateway]
     subgraph VPC["VPC 10.0.0.0/16"]
-        IGW --> RT[Table de routage<br/>0.0.0.0/0 → passerelle]
-        subgraph Public["Sous-réseau public 10.0.0.0/24"]
-            EC2["App Server<br/>t3.micro<br/>groupe de sécurité : HTTP 80"]
+        IGW --> RT[Route table<br/>0.0.0.0/0 → gateway]
+        subgraph Public["Public subnet 10.0.0.0/24"]
+            EC2["App Server<br/>t3.micro<br/>security group: HTTP 80"]
         end
         RT --> Public
     end
-    S3[(Bucket S3<br/>chiffré, accès public bloqué)]
+    S3[(S3 bucket<br/>encrypted, public access blocked)]
 ```
 
-## Services utilisés
+## Services used
 
-| Service | Rôle dans le projet |
+| Service | Role in the project |
 |---|---|
-| AWS CloudFormation | Crée, met à jour et supprime toutes les ressources à partir du modèle |
-| Amazon VPC | Réseau isolé avec un sous-réseau public et sa route vers Internet |
-| Amazon EC2 | Serveur d'application (t3.micro, Amazon Linux 2023) |
-| Amazon S3 | Stockage d'objets |
-| AWS Systems Manager Parameter Store | Fournit l'ID de la dernière AMI Amazon Linux, quelle que soit la région |
+| AWS CloudFormation | Creates, updates and deletes all resources from the template |
+| Amazon VPC | Isolated network with a public subnet and its route to the internet |
+| Amazon EC2 | Application server (t3.micro, Amazon Linux 2023) |
+| Amazon S3 | Object storage |
+| AWS Systems Manager Parameter Store | Provides the latest Amazon Linux AMI ID, in any region |
 
-## Ce que j'ai ajouté par rapport au lab
-- **Bucket S3 sécurisé** : chiffrement par défaut et blocage de tout accès public (dans le lab, le bucket n'avait aucune propriété)
-- **Aucun port SSH ouvert** : le groupe de sécurité n'autorise que HTTP
-- **Paramètres pour les plages d'adresses IP** : le même modèle peut servir avec d'autres CIDR
-- **Sorties (Outputs)** : l'ID du VPC, le nom du bucket et l'ID du serveur s'affichent après le déploiement
+## What I added beyond the lab
+- **Secured S3 bucket**: default encryption and all public access blocked (in the lab, the bucket had no properties)
+- **No SSH port open**: the security group only allows HTTP
+- **Parameters for the IP ranges**: the same template can be reused with other CIDRs
+- **Outputs**: the VPC ID, bucket name and server ID are displayed after deployment
+- **Comments** in the template explaining each block
 
-## Difficultés rencontrées et solutions
+## Challenges and solutions
 
-| Problème | Cause | Solution |
+| Problem | Cause | Solution |
 |---|---|---|
-| Erreur `Map keys must be unique` à la mise à jour | Le bucket était mal indenté et se retrouvait **à l'intérieur** du bloc VPC | Remettre le bucket au même niveau d'indentation que les autres ressources (2 espaces sous `Resources:`) |
-| Le paramètre de l'AMI n'était pas reconnu | Je l'avais placé sous `Resources:` au lieu de `Parameters:` | Le déplacer dans la section `Parameters:` |
-| `cfn-lint` : erreur E3031 sur le groupe de sécurité | AWS refuse l'apostrophe dans `GroupDescription` | Réécrire la description sans apostrophe |
+| `Map keys must be unique` error during the update | The bucket was mis-indented and ended up **inside** the VPC block | Put the bucket back at the same indentation level as the other resources (2 spaces under `Resources:`) |
+| The AMI parameter was not recognized | I had placed it under `Resources:` instead of `Parameters:` | Move it to the `Parameters:` section |
+| `cfn-lint` error E3031 on the security group | AWS rejects apostrophes in `GroupDescription` | Rewrite the description without an apostrophe |
 
-**L'erreur d'indentation**, signalée par VS Code : `MyS3Bucket` est décalé de deux espaces et devient une clé du bloc `LabVPC`.
+**The indentation error**, flagged by VS Code: `MyS3Bucket` is shifted by two spaces and becomes a key of the `LabVPC` block.
 
-![Erreur Map keys must be unique](captures/01-erreur-indentation.png)
+![Map keys must be unique error](captures/01-erreur-indentation.png)
 
-**Le paramètre de l'AMI placé dans `Resources:`** (à gauche, l'éditeur souligne les références en rouge)…
+**The AMI parameter placed under `Resources:`** (the editor underlines the references in red)…
 
-![Paramètre AMI mal placé](captures/02-parametre-mal-place.png)
+![AMI parameter in the wrong section](captures/02-parametre-mal-place.png)
 
-**…puis déplacé dans `Parameters:`**, où il doit être :
+**…then moved to `Parameters:`**, where it belongs:
 
-![Paramètre AMI corrigé](captures/03-correction-parametres.png)
+![AMI parameter fixed](captures/03-correction-parametres.png)
 
-**Ce que j'en retiens :** en YAML, l'indentation n'est pas de la mise en forme, c'est la structure du fichier. Et il vaut mieux valider le modèle avec `cfn-lint` **avant** de déployer, plutôt que d'attendre l'erreur dans la console.
+**What I learned:** in YAML, indentation is not formatting, it is the structure of the file. And it is better to validate the template with `cfn-lint` **before** deploying, rather than waiting for the error in the console.
 
-## Déployer et supprimer
+## Deploy and delete
 
 ```bash
-# Vérifier le modèle
+# Validate the template
 cfn-lint infrastructure.yaml
 
-# Créer la pile
+# Create the stack
 aws cloudformation deploy \
   --template-file infrastructure.yaml \
   --stack-name lab190
 
-# Voir les sorties
+# Show the outputs
 aws cloudformation describe-stacks --stack-name lab190 \
   --query "Stacks[0].Outputs"
 
-# Supprimer la pile et toutes ses ressources
+# Delete the stack and all its resources
 aws cloudformation delete-stack --stack-name lab190
 ```
 
-> Le bucket doit être vide pour que la suppression réussisse.
+## Results
 
-## Résultats
+During the lab, I deployed the stack in the us-west-2 (Oregon) region.
 
-Pendant le lab, j'ai déployé la pile dans la région us-west-2 (Oregon).
+**All 10 stack resources created successfully**, including the S3 bucket (`MyS3Bucket`) and the server (`MyEC2Instance`) added through updates:
 
-**Les 10 ressources de la pile créées avec succès**, dont le bucket S3 (`MyS3Bucket`) et le serveur (`MyEC2Instance`) ajoutés par mises à jour :
+![Resources in CREATE_COMPLETE](captures/04-ressources-create-complete.png)
 
-![Ressources en CREATE_COMPLETE](captures/04-ressources-create-complete.png)
+**The stack parameters**: the AMI is resolved automatically from the Parameter Store path. I chose a `10.0.0.0/20` VPC (4,096 addresses):
 
-**Les paramètres de la pile** : l'AMI est résolue automatiquement à partir du chemin Parameter Store. J'ai choisi un VPC en `10.0.0.0/20` (4 096 adresses) :
+![Stack parameters](captures/05-parametres-pile.png)
 
-![Paramètres de la pile](captures/05-parametres-pile.png)
+I then deleted the stack, which removed its 10 resources.
 
-J'ai ensuite supprimé la pile, ce qui a supprimé ses 10 ressources.
+> Account ID and console URL are masked in the screenshots.
 
-> ID de compte et adresse de la console masqués sur les captures.
-
-## Ce que je ferais différemment en production
-- Placer le serveur dans un **sous-réseau privé**, derrière un équilibreur de charge
-- Utiliser **deux zones de disponibilité** pour la haute disponibilité
-- Donner au serveur un **rôle IAM** avec seulement les droits nécessaires sur le bucket
-- Accéder au serveur avec **Session Manager** plutôt que SSH
-- Ajouter **HTTPS** (port 443) avec un certificat
-- Déployer le modèle avec un **pipeline CI/CD** (GitHub Actions) plutôt qu'à la main
+## What I would do differently in production
+- Place the server in a **private subnet**, behind a load balancer
+- Use **two Availability Zones** for high availability
+- Give the server an **IAM role** with only the permissions it needs on the bucket
+- Access the server with **Session Manager** instead of SSH
+- Add **HTTPS** (port 443) with a certificate
+- Deploy the template with a **CI/CD pipeline** (GitHub Actions) instead of by hand
 
 ---
-*Projet réalisé dans le cadre du programme AWS re/Start. L'énoncé appartient à AWS ; ce dépôt contient ma propre version du modèle et mes résultats.*
+*Project completed as part of the AWS re/Start program. The lab instructions belong to AWS; this repository contains my own version of the template and my results.*
