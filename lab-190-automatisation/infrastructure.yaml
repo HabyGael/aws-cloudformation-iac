@@ -1,0 +1,142 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Lab 190 - Automatisation avec CloudFormation (version de Haby Gaye).
+  Un VPC avec un sous-reseau public, un groupe de securite, un bucket S3
+  et un serveur d'application, deployes et supprimes en une seule pile.
+
+# ── PARAMETRES : les valeurs demandees au moment du deploiement ─────────────
+Parameters:
+  CidrVpc:
+    Type: String
+    Default: 10.0.0.0/16
+    Description: Plage d'adresses IP du VPC
+
+  CidrSousReseauPublic:
+    Type: String
+    Default: 10.0.0.0/24
+    Description: Plage d'adresses IP du sous-reseau public
+
+  # L'AMI est lue dans Parameter Store : toujours la derniere Amazon Linux,
+  # quelle que soit la region. Ce parametre va sous Parameters, pas sous
+  # Resources (erreur que j'ai corrigee pendant le lab).
+  ImageAmazonLinux:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+# ── RESSOURCES : l'infrastructure a creer ───────────────────────────────────
+Resources:
+
+  # 1. Le reseau prive virtuel
+  Reseau:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref CidrVpc
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: lab190-vpc
+
+  # 2. La passerelle Internet et son attachement au VPC
+  Passerelle:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: lab190-igw
+
+  AttachementPasserelle:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Reseau
+      InternetGatewayId: !Ref Passerelle
+
+  # 3. Le sous-reseau public (les instances recoivent une IP publique)
+  SousReseauPublic:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Reseau
+      CidrBlock: !Ref CidrSousReseauPublic
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: lab190-public
+
+  # 4. La table de routage publique : tout le trafic externe passe par la passerelle
+  TableRoutagePublique:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Reseau
+      Tags:
+        - Key: Name
+          Value: lab190-rt-public
+
+  RouteVersInternet:
+    Type: AWS::EC2::Route
+    DependsOn: AttachementPasserelle
+    Properties:
+      RouteTableId: !Ref TableRoutagePublique
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Passerelle
+
+  AssociationTablePublique:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref SousReseauPublic
+      RouteTableId: !Ref TableRoutagePublique
+
+  # 5. Le groupe de securite : HTTP seulement, aucun port SSH ouvert
+  GroupeSecuriteApp:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Acces HTTP au serveur App Server   # pas d'apostrophe : AWS la refuse ici
+      VpcId: !Ref Reseau
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: lab190-sg-app
+
+  # 6. Le bucket S3 (tache 2). Dans le lab, deux lignes suffisaient.
+  #    J'ai ajoute le chiffrement et le blocage de l'acces public.
+  Stockage:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # 7. Le serveur d'application (tache 3), relie aux ressources ci-dessus par !Ref
+  ServeurApp:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageAmazonLinux
+      InstanceType: t3.micro
+      SubnetId: !Ref SousReseauPublic
+      SecurityGroupIds:          # une liste est attendue, d'ou le tiret
+        - !Ref GroupeSecuriteApp
+      Tags:
+        - Key: Name
+          Value: App Server
+
+# ── SORTIES : les informations utiles apres le deploiement ──────────────────
+Outputs:
+  IdentifiantVpc:
+    Description: ID du VPC cree
+    Value: !Ref Reseau
+  NomBucket:
+    Description: Nom genere par CloudFormation pour le bucket
+    Value: !Ref Stockage
+  IdentifiantServeur:
+    Description: ID de l'instance App Server
+    Value: !Ref ServeurApp
